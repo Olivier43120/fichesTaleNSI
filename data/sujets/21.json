@@ -1,7 +1,7 @@
 {
     "titre": "Année scolaire 2026-2027",
     "pdf": "pdf/chiffrement1.pdf",
-    "notebook": "https://gist.githubusercontent.com/Olivier43120/0e8efa2adb521ac57d7425568f7fe386/raw/a4f205b876d3cf24b619e2ec53d31ab6b74a0e61/CryptoEnonce.ipynb",
+    "notebook": "https://gist.githubusercontent.com/Olivier43120/0e8efa2adb521ac57d7425568f7fe386/raw/ff7646e16d48623d5757f08c8f32ad6845210e16/CryptoEnonce.ipynb",
     "descriptif": "Nous codons aujourd'hui les méthodes symétriques qui sont accessibles : César, affine, Vignere. La cryptographie repréente aujourd'hui un enjeu majeur, avec l'arrivée à court terme de l'IA  qui révolutionne les outils mathématiques, et l'arrivée à moyen terme de l'ordinateur quantique qui sera capable d'opérations compliquées nécessaires pour briser les chiffrages. En attendant nous nous familiarisons avec des méthodes, parfois ancestrales, qui se cachent derrière nos applications banquaires, nos communications via Whatsapp ...",
     "lien": "archives/chiffrement.zip"
 }
