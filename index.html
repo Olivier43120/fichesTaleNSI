@@ -235,10 +235,56 @@
             font-size: 18px;
             color: #1d1f1e;
         }
+
+        /* ================= VERROUILLAGE ================= */
+#lock-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #1d1f1e;
+    color: white;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+}
+#lock-overlay.active { display: flex; }
+#lock-overlay h2 { font-size: 28px; margin-bottom: 12px; }
+#lock-overlay p { margin-bottom: 20px; opacity: 0.85; }
+#lock-overlay input {
+    padding: 10px 16px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: none;
+    min-width: 240px;
+    margin-bottom: 12px;
+}
+#lock-overlay button {
+    padding: 10px 24px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    background: #adafae;
+    color: #1d1f1e;
+    font-weight: 700;
+}
+#lock-error { color: #ff7675; min-height: 22px; margin-top: 10px; }
+#lock-log { margin-top: 20px; font-size: 13px; opacity: 0.6; }
     </style>
 </head>
 
 <body>
+    <div id="lock-overlay">
+        <h2>🔒 Page verrouillée</h2>
+        <p>Tu as quitté la page du TP. Appelle ton enseignant pour la déverrouiller.</p>
+        <input type="password" id="lock-password" placeholder="Mot de passe enseignant" autocomplete="off">
+        <button id="lock-submit">Déverrouiller</button>
+        <div id="lock-error"></div>
+        <div id="lock-log"></div>
+    </div>
     <div id='header'>
         <img src="images/camus.png" id="logo" />
         <span id='site-title'><a href="index.html">Maths à Camus</a></span>
@@ -444,6 +490,97 @@
                 });
             }
         });
+        // ================= VERROUILLAGE ANTI-DISTRACTION =================
+(function () {
+    // SHA-256 du mot de passe enseignant (ici : "camus2026" → À CHANGER, voir plus bas)
+    const PASSWORD_HASH = '72cf65df6d1243dc930de1745366fe5a0b2847209817e515586f3045fa10a2de';
+    const STORAGE_KEY = 'tp_locked';
+    const LOG_KEY = 'tp_lock_log';
+
+    const overlay = document.getElementById('lock-overlay');
+    const input = document.getElementById('lock-password');
+    const errorBox = document.getElementById('lock-error');
+    const logBox = document.getElementById('lock-log');
+
+    async function sha256(text) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getLog() {
+        try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch (e) { return []; }
+    }
+
+    function isLocked() {
+        return localStorage.getItem(STORAGE_KEY) === '1';
+    }
+
+    function renderLog() {
+        const log = getLog();
+        logBox.textContent = log.length
+            ? `Sorties de la page : ${log.length} (dernière à ${log[log.length - 1]})`
+            : '';
+    }
+
+    function lock() {
+        if (!isLocked()) {
+            localStorage.setItem(STORAGE_KEY, '1');
+            const log = getLog();
+            log.push(new Date().toLocaleTimeString('fr-FR'));
+            localStorage.setItem(LOG_KEY, JSON.stringify(log));
+        }
+        showOverlay();
+    }
+
+    function showOverlay() {
+        renderLog();
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => input.focus(), 50);
+    }
+
+    async function tryUnlock() {
+        const hash = await sha256(input.value);
+        if (hash === PASSWORD_HASH) {
+            localStorage.removeItem(STORAGE_KEY);
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+            input.value = '';
+            errorBox.textContent = '';
+        } else {
+            errorBox.textContent = 'Mot de passe incorrect.';
+            input.value = '';
+        }
+    }
+
+    document.getElementById('lock-submit').addEventListener('click', tryUnlock);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+    // 1) Changement d'onglet / fenêtre réduite
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) lock();
+    });
+
+    // 2) Passage à une autre fenêtre/application (la page perd le focus).
+    //    Le délai + document.hasFocus() évitent de verrouiller quand l'élève
+    //    clique simplement dans le notebook ou le PDF (iframes).
+    window.addEventListener('blur', () => {
+        setTimeout(() => {
+            if (!document.hasFocus()) lock();
+        }, 150);
+    });
+
+    // 3) Si la page a été verrouillée avant (rechargement, nouvel onglet)
+    if (isLocked()) showOverlay();
+
+    // 4) Si l'état est modifié depuis un autre onglet (déverrouillage/verrouillage)
+    window.addEventListener('storage', e => {
+        if (e.key === STORAGE_KEY) {
+            if (e.newValue === '1') showOverlay();
+            else { overlay.classList.remove('active'); document.body.style.overflow = ''; }
+        }
+    });
+})();
     </script>
 
 </body>
