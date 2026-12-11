@@ -503,7 +503,26 @@
     const STORAGE_KEY = 'tp_locked';
     const EXEMPT_KEY = 'tp_exempt_until';
     const LOG_KEY = 'tp_lock_log';
+    // Période de grâce : navigation volontaire interne (menu déroulant, PDF...)
+    let graceUntil = 0;
+    function allowInternalNavigation(ms = 3000) {
+        graceUntil = Date.now() + ms;
+    }
 
+    // Menu déroulant des documents (capture : s'exécute avant ton propre gestionnaire)
+    document.addEventListener('change', e => {
+        if (e.target && e.target.id === 'id-select') allowInternalNavigation();
+    }, true);
+
+    // Liens vers ton propre site (ex. bouton PDF qui s'ouvre dans un nouvel onglet)
+    document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (!a) return;
+        try {
+            const url = new URL(a.href, location.href);
+            if (url.origin === location.origin) allowInternalNavigation();
+        } catch (err) { /* lien invalide : on ignore */ }
+    }, true);
     const overlay = document.getElementById('lock-overlay');
     const input = document.getElementById('lock-password');
     const errorBox = document.getElementById('lock-error');
@@ -539,6 +558,7 @@
     }
 
     function lock() {
+        if (Date.now() < graceUntil) return;
         if (isExempt()) return; // élève dispensé : on ne fait rien
         if (!isLocked()) {
             localStorage.setItem(STORAGE_KEY, '1');
